@@ -1,3 +1,6 @@
+// Package postgres implementa el connector de PostgreSQL: sincronitza (poll)
+// files d'una taula cap a un índex de Llull, detectant canvis per columna de
+// timestamp des de l'última sincronització.
 package postgres
 
 import (
@@ -11,6 +14,7 @@ import (
 	_ "github.com/lib/pq"
 )
 
+// Connector sincronitza documents d'una taula PostgreSQL cap a Llull.
 type Connector struct {
 	db          *sql.DB
 	cfg         datasource.Config
@@ -21,8 +25,10 @@ type Connector struct {
 	initialDone bool
 }
 
+// Name retorna l'identificador del connector ("postgres").
 func (c *Connector) Name() string { return "postgres" }
 
+// Connect obre la connexió amb PostgreSQL i valida la configuració mínima.
 func (c *Connector) Connect(ctx context.Context, cfg datasource.Config) error {
 	c.cfg = cfg
 	c.table = cfg.Collection
@@ -91,7 +97,7 @@ func (c *Connector) scanRows(rows *sql.Rows, callback func(datasource.Event)) in
 		for i, name := range colNames {
 			v := vals[i]
 			switch val := v.(type) {
-		 case []byte:
+			case []byte:
 				v = string(val)
 			}
 			fields[name] = v
@@ -121,6 +127,8 @@ func (c *Connector) scanRows(rows *sql.Rows, callback func(datasource.Event)) in
 	return count
 }
 
+// Sync recorre els documents (incremental per columna de timestamp) i emet un
+// Event per callback. En el primer run fa la càrrega completa (initialDone).
 func (c *Connector) Sync(ctx context.Context, callback func(datasource.Event)) error {
 	interval := 10 * time.Second
 	if c.cfg.PollInterval != "" {
@@ -177,6 +185,7 @@ func (c *Connector) Sync(ctx context.Context, callback func(datasource.Event)) e
 	}
 }
 
+// Close tanca la connexió amb PostgreSQL.
 func (c *Connector) Close() error {
 	if c.db != nil {
 		return c.db.Close()

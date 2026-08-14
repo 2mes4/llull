@@ -1,3 +1,6 @@
+// Package worker implementa un pool de goroutines que processa les tasques
+// d'indexació/desindexació de manera asíncrona (enqueue no bloquejant amb cua
+// limitada), perquè l'API respongui ràpid mentre el motor indexa.
 package worker
 
 import (
@@ -8,6 +11,8 @@ import (
 	"github.com/2mes4/llull/internal/engine"
 )
 
+// Pool és un worker pool que envia IndexPayloads al motor de cerca de manera
+// asíncrona. L'enqueue és no bloquejant: si la cua és plena, es descarta.
 type Pool struct {
 	queue   chan engine.IndexPayload
 	engine  *engine.SearchEngine
@@ -17,6 +22,8 @@ type Pool struct {
 	mu      sync.Mutex
 }
 
+// NewPool crea el pool amb una cua de `bufferSize` i `numWorkers` goroutines.
+// Valors <= 0 fan servir defaults (5000 i runtime.NumCPU).
 func NewPool(eng *engine.SearchEngine, bufferSize int, numWorkers int) *Pool {
 	if bufferSize <= 0 {
 		bufferSize = 5000
@@ -65,6 +72,8 @@ func (p *Pool) process(payload engine.IndexPayload) {
 	}
 }
 
+// Enqueue encua un payload d'indexació. Retorna false si la cua és plena o el
+// pool ja està aturat (no bloqueja mai).
 func (p *Pool) Enqueue(payload engine.IndexPayload) bool {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -81,10 +90,12 @@ func (p *Pool) Enqueue(payload engine.IndexPayload) bool {
 	}
 }
 
+// QueueLen retorna el nombre de tasques pendents a la cua.
 func (p *Pool) QueueLen() int {
 	return len(p.queue)
 }
 
+// Stop atura el pool i espera que totes les goroutines acabin.
 func (p *Pool) Stop() {
 	p.mu.Lock()
 	p.stopped = true
@@ -94,6 +105,7 @@ func (p *Pool) Stop() {
 	p.wg.Wait()
 }
 
+// Drain és un àlies de Stop (buida la cua processant-la abans d'aturar).
 func (p *Pool) Drain() {
 	p.Stop()
 }

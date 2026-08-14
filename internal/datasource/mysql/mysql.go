@@ -1,3 +1,5 @@
+// Package mysql implementa el connector de MySQL: sincronitza (poll) files
+// d'una taula cap a un índex de Llull.
 package mysql
 
 import (
@@ -10,6 +12,7 @@ import (
 	_ "github.com/go-sql-driver/mysql"
 )
 
+// Connector sincronitza documents d'una taula MySQL cap a Llull.
 type Connector struct {
 	db       *sql.DB
 	cfg      datasource.Config
@@ -17,8 +20,10 @@ type Connector struct {
 	lastSync time.Time
 }
 
+// Name retorna l'identificador del connector ("mysql").
 func (c *Connector) Name() string { return "mysql" }
 
+// Connect obre la connexió amb MySQL i valida la configuració mínima.
 func (c *Connector) Connect(ctx context.Context, cfg datasource.Config) error {
 	c.cfg = cfg
 	c.table = cfg.Collection
@@ -38,6 +43,7 @@ func (c *Connector) Connect(ctx context.Context, cfg datasource.Config) error {
 	return nil
 }
 
+// Sync recorre els documents de la taula i emet un Event per callback.
 func (c *Connector) Sync(ctx context.Context, callback func(datasource.Event)) error {
 	interval := 5 * time.Second
 	if c.cfg.PollInterval != "" {
@@ -67,6 +73,7 @@ func (c *Connector) Sync(ctx context.Context, callback func(datasource.Event)) e
 	}
 }
 
+// Close tanca la connexió amb MySQL.
 func (c *Connector) Close() error {
 	if c.db != nil {
 		return c.db.Close()

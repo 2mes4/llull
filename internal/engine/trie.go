@@ -1,5 +1,8 @@
 package engine
 
+// TrieNode és un node del trie de prefixos. Cada node guarda el conjunt d'IDs
+// de documents que comparteixen el prefix format pel camí des de l'arrel.
+// Els tokens s'indexen caràcter a caràcter: això permet cerca "as-you-type".
 type TrieNode struct {
 	Children map[rune]*TrieNode
 	DocIDs   map[string]struct{}

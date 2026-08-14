@@ -179,6 +179,10 @@ Authorization: Bearer <token>
 {"id":"doc-id","action":"INDEX","fields":{"title":"...","content":"...","weight":0.8}}
 ```
 
+- `action: "INDEX"` indexa (o reindexa si el `id` ja existeix).
+- `action: "DELETE"` elimina el document de l'índex: `{"id":"doc-id","action":"DELETE"}`.
+- Endpoint dedicat equivalent: `DELETE /v1/{index}/documents/{id}`.
+
 ### Health
 
 ```

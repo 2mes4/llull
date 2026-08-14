@@ -1,7 +1,11 @@
 package engine
 
+// maxFuzzyDistance és la distància de Levenshtein màxima per defecte per al
+// fuzzy matching (tolerància a errors tipogràfics).
 const maxFuzzyDistance = 2
 
+// fuzzySearch cerca IDs de documents amb tokens propers a la query (fins a
+// `maxDist` edicions), recorrent el trie amb un autòmat de Levenshtein i poda DFS.
 func fuzzySearch(root *TrieNode, query string, maxDist int) []string {
 	if maxDist <= 0 {
 		maxDist = maxFuzzyDistance

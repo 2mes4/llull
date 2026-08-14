@@ -9,18 +9,22 @@ import (
 const defaultMaxExecutionPool = 1000
 const maxCollectIDs = 5000
 
+// DocMetadata és la metadada d'un document indexat: els seus camps originals i
+// el pes per al ranking ponderat.
 type DocMetadata struct {
 	Fields map[string]interface{}
 	Weight float64
 }
 
+// SearchResult és un hit de cerca retornat a la resposta.
 type SearchResult struct {
-	ID      string                 `json:"id"`
-	Score   float64                `json:"score"`
-	Weight  float64                `json:"weight"`
-	Fields  map[string]interface{} `json:"fields,omitempty"`
+	ID     string                 `json:"id"`
+	Score  float64                `json:"score"`
+	Weight float64                `json:"weight"`
+	Fields map[string]interface{} `json:"fields,omitempty"`
 }
 
+// SearchRequest parametritza una cerca (query, ponderació, paginació, fuzzy).
 type SearchRequest struct {
 	Query        string  `json:"query"`
 	UseWeight    bool    `json:"use_weight"`
@@ -30,6 +34,7 @@ type SearchRequest struct {
 	Fuzzy        bool    `json:"fuzzy"`
 }
 
+// PaginatedResponse és la resposta paginada d'una cerca.
 type PaginatedResponse struct {
 	Hits        []SearchResult `json:"hits"`
 	TotalHits   int            `json:"total_hits"`

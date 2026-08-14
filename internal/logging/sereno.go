@@ -1,3 +1,6 @@
+// Package logging implementa els logs estructurats "Sereno": events JSON a
+// stdout amb trace/span ID (per correlacionar peticions) i camps d'acció,
+// latència i namespace. El format és consumible per eines d'observabilitat.
 package logging
 
 import (
@@ -9,11 +12,13 @@ import (
 	"time"
 )
 
+// Action descriu l'acció d'un event de log (tipus + nom).
 type Action struct {
 	Type string `json:"type"`
 	Name string `json:"name,omitempty"`
 }
 
+// Fields són els camps extra d'un event Sereno.
 type Fields struct {
 	Action       *Action
 	LatencyMs    int64
@@ -29,18 +34,21 @@ const (
 	ctxKeySpanID  ctxKey = "span_id"
 )
 
+// NewTraceID genera un trace ID aleatori (32 hex chars).
 func NewTraceID() string {
 	b := make([]byte, 16)
 	rand.Read(b)
 	return hex.EncodeToString(b)
 }
 
+// NewSpanID genera un span ID aleatori (16 hex chars).
 func NewSpanID() string {
 	b := make([]byte, 8)
 	rand.Read(b)
 	return hex.EncodeToString(b)
 }
 
+// Emit escriu un event Sereno a stdout. Si level == "fatal", acaba el procés.
 func Emit(level, msg, traceID, spanID string, fields *Fields) {
 	entry := map[string]interface{}{
 		"timestamp":  time.Now().UTC().Format("2006-01-02T15:04:05.000") + "Z",
@@ -76,6 +84,7 @@ func Emit(level, msg, traceID, spanID string, fields *Fields) {
 	}
 }
 
+// WithTraceContext crea un context amb un nou trace/span ID per a una petició.
 func WithTraceContext(ctx context.Context) (context.Context, string, string) {
 	traceID := NewTraceID()
 	spanID := NewSpanID()
@@ -84,6 +93,7 @@ func WithTraceContext(ctx context.Context) (context.Context, string, string) {
 	return ctx, traceID, spanID
 }
 
+// TraceFromContext recupera el trace/span ID d'un context (buits si no n'hi ha).
 func TraceFromContext(ctx context.Context) (string, string) {
 	traceID, _ := ctx.Value(ctxKeyTraceID).(string)
 	spanID, _ := ctx.Value(ctxKeySpanID).(string)

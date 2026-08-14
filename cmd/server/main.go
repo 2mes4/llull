@@ -1,3 +1,6 @@
+// Command server arrenca el servidor HTTP de Llull: parseja els flags/env,
+// crea el gestor d'índexs + worker pool, carrega el seed (o genera el fitxer)
+// i opcionalment arrenca un connector de dades (poll).
 package main
 
 import (
@@ -22,6 +25,8 @@ import (
 	"github.com/2mes4/llull/internal/worker"
 )
 
+// main és el punt d'entrada del servidor. Configura i arrenca l'API HTTP amb
+// parada graciosa davant SIGINT/SIGTERM.
 func main() {
 	port := flag.Int("port", 8080, "HTTP server port")
 	authToken := flag.String("auth-token", os.Getenv("AUTH_TOKEN"), "Bearer token for index endpoint")
@@ -149,6 +154,8 @@ func main() {
 	})
 }
 
+// loadSeedData carrega un fitxer JSON de seed i encua tots els documents al
+// worker pool per indexar-los a l'índex per defecte.
 func loadSeedData(pool *worker.Pool, path string) {
 	tid := logging.NewTraceID()
 	sid := logging.NewSpanID()
@@ -191,6 +198,8 @@ func loadSeedData(pool *worker.Pool, path string) {
 	})
 }
 
+// startDatasource arrenca la sincronització d'un connector de dades (poll) cap
+// a un índex. Els paràmetres venen d'env vars DATASOURCE_*.
 func startDatasource(ctx context.Context, dsType string, mgr *engine.IndexManager, pool *worker.Pool) {
 	tid := logging.NewTraceID()
 	sid := logging.NewSpanID()
@@ -202,14 +211,14 @@ func startDatasource(ctx context.Context, dsType string, mgr *engine.IndexManage
 	mgr.GetOrCreateIndex(dsIndex)
 
 	cfg := datasource.Config{
-		Type:        dsType,
-		Connection:  os.Getenv("DATASOURCE_CONNECTION"),
-		Index:       dsIndex,
-		Collection:  os.Getenv("DATASOURCE_COLLECTION"),
-		Fields:      splitCSV(os.Getenv("DATASOURCE_FIELDS")),
-		WeightField: os.Getenv("DATASOURCE_WEIGHT_FIELD"),
+		Type:         dsType,
+		Connection:   os.Getenv("DATASOURCE_CONNECTION"),
+		Index:        dsIndex,
+		Collection:   os.Getenv("DATASOURCE_COLLECTION"),
+		Fields:       splitCSV(os.Getenv("DATASOURCE_FIELDS")),
+		WeightField:  os.Getenv("DATASOURCE_WEIGHT_FIELD"),
 		PollInterval: os.Getenv("DATASOURCE_POLL_INTERVAL"),
-		BatchSize:   500,
+		BatchSize:    500,
 		Options: map[string]string{
 			"timestamp_column": os.Getenv("DATASOURCE_TIMESTAMP_COLUMN"),
 			"id_column":        os.Getenv("DATASOURCE_ID_COLUMN"),
@@ -262,6 +271,7 @@ func startDatasource(ctx context.Context, dsType string, mgr *engine.IndexManage
 	})
 }
 
+// splitCSV separa una llista CSV (env var) en un slice netejat.
 func splitCSV(s string) []string {
 	if s == "" {
 		return nil
@@ -276,6 +286,7 @@ func splitCSV(s string) []string {
 	return out
 }
 
+// envInt llegeix una env var numèrica amb fallback.
 func envInt(key string, fallback int) int {
 	if v := os.Getenv(key); v != "" {
 		if n, err := strconv.Atoi(v); err == nil {

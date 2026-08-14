@@ -1,3 +1,5 @@
+// Package mongodb implementa el connector de MongoDB: sincronitza (poll)
+// documents d'una col·lecció cap a un índex de Llull.
 package mongodb
 
 import (
@@ -12,6 +14,7 @@ import (
 	"go.mongodb.org/mongo-driver/mongo/options"
 )
 
+// Connector sincronitza documents d'una col·lecció MongoDB cap a Llull.
 type Connector struct {
 	client   *mongo.Client
 	db       *mongo.Database
@@ -20,8 +23,10 @@ type Connector struct {
 	lastSync time.Time
 }
 
+// Name retorna l'identificador del connector ("mongodb").
 func (c *Connector) Name() string { return "mongodb" }
 
+// Connect obre la connexió amb MongoDB i selecciona la col·lecció configurada.
 func (c *Connector) Connect(ctx context.Context, cfg datasource.Config) error {
 	c.cfg = cfg
 	collName := cfg.Collection
@@ -50,6 +55,7 @@ func (c *Connector) Connect(ctx context.Context, cfg datasource.Config) error {
 	return nil
 }
 
+// Sync recorre els documents de la col·lecció i emet un Event per callback.
 func (c *Connector) Sync(ctx context.Context, callback func(datasource.Event)) error {
 	var pipeline []bson.M
 
@@ -98,6 +104,7 @@ func (c *Connector) Sync(ctx context.Context, callback func(datasource.Event)) e
 	}
 }
 
+// Close tanca el client de MongoDB.
 func (c *Connector) Close() error {
 	if c.client != nil {
 		return c.client.Disconnect(context.Background())

@@ -1,3 +1,5 @@
+// Package seed genera dades de demostració (textos de Ramon Llull en català)
+// per poblar l'índex per defecte en arrencar sense cap font de dades real.
 package seed
 
 import (
@@ -12,11 +14,14 @@ import (
 	"github.com/2mes4/llull/internal/engine"
 )
 
+// BookDocument és un document de demostració generat a partir d'un llibre.
 type BookDocument struct {
 	ID     string                 `json:"id"`
 	Fields map[string]interface{} `json:"fields"`
 }
 
+// LoadTextFiles llegeix els fitxers .txt d'un directori (títol = nom del fitxer)
+// i retorna els textos i els noms. Si el directori no existeix, retorna nils.
 func LoadTextFiles(dir string) ([]string, []string, error) {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
@@ -47,6 +52,8 @@ func LoadTextFiles(dir string) ([]string, []string, error) {
 	return texts, names, nil
 }
 
+// EmbedFallbackTexts retorna textos de Ramon Llull incrustats al binari, com a
+// fallback quan no hi ha fitxers de text al directori de seed.
 func EmbedFallbackTexts() ([]string, []string) {
 	return []string{
 		strings.Repeat(`Ramon Llull (1232–1316) va ser un filòsof, poeta, teòleg i místic del Regne de Mallorca. És considerat pioner de la teoria computacional gràcies a la seva Ars Magna, un sistema per generar coneixement mitjançant la combinació mecànica de conceptes. Llull va escriure en català, llatí i àrab. Les seves obres inclouen el Llibre de Meravelles, l'Arbre de la Ciència i el Llibre de l'Ordre de Cavalleria. Va inventar el Cercle Lul·lià, una màquina lògica primitiva que va influir Leibniz i la informàtica moderna. Va viatjar extensament per Europa, el Nord d'Àfrica i l'Orient Mitjà. `, 600),
@@ -107,6 +114,8 @@ func splitLongString(s string, maxLen int) []string {
 	return parts
 }
 
+// GenerateDocumentsFromTexts descompon els textos en fragments i genera
+// documents amb camps title/content/source/type/weight (fins a targetCount).
 func GenerateDocumentsFromTexts(texts []string, names []string, targetCount int) []BookDocument {
 	rng := rand.New(rand.NewSource(42))
 	docs := make([]BookDocument, 0, targetCount)
@@ -174,6 +183,7 @@ func polarizeWeight(rng *rand.Rand) float64 {
 	return 0.7 + rng.Float64()*0.3
 }
 
+// GenerateSeedFile genera i escriu un fitxer JSON amb els documents de seed.
 func GenerateSeedFile(path string, texts []string, names []string, targetCount int) error {
 	docs := GenerateDocumentsFromTexts(texts, names, targetCount)
 	data, err := json.MarshalIndent(docs, "", "  ")
@@ -183,6 +193,7 @@ func GenerateSeedFile(path string, texts []string, names []string, targetCount i
 	return os.WriteFile(path, data, 0644)
 }
 
+// LoadSeedFile llegeix un fitxer JSON de documents de seed.
 func LoadSeedFile(path string) ([]BookDocument, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -195,6 +206,7 @@ func LoadSeedFile(path string) ([]BookDocument, error) {
 	return docs, nil
 }
 
+// ToIndexPayloads converteix els documents de seed en payloads d'indexació del motor.
 func ToIndexPayloads(docs []BookDocument) []engine.IndexPayload {
 	payloads := make([]engine.IndexPayload, len(docs))
 	for i, doc := range docs {

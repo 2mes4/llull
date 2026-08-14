@@ -7,6 +7,8 @@ import (
 	"github.com/go-chi/cors"
 )
 
+// NewRouter munta el router HTTP (chi + CORS) amb totes les rutes de l'API i el
+// middleware de logging/tracing.
 func NewRouter(h *Handlers) http.Handler {
 	r := chi.NewRouter()
 

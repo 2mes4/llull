@@ -1,3 +1,13 @@
+// Package api exposa el motor de Llull com a API HTTP (chi router + CORS):
+// cerca per GET, indexació/desindexació per POST i health/indices.
+//
+//	GET    /v1/health
+//	GET    /v1/indices
+//	GET    /v1/{index}/search?q=...
+//	POST   /v1/{index}/index          { id, action: "INDEX"|"DELETE", fields }
+//	DELETE /v1/{index}/documents/{id}
+//
+// Els endpoints d'escriptura exigeixen `Authorization: Bearer <authToken>`.
 package api
 
 import (
@@ -13,6 +23,8 @@ import (
 	"github.com/2mes4/llull/internal/worker"
 )
 
+// Handlers agrupa les dependències dels endpoints HTTP: el gestor d'índexs, el
+// worker pool d'indexació asíncrona, el token d'autenticació i el prefix de tenant.
 type Handlers struct {
 	manager      *engine.IndexManager
 	pool         *worker.Pool
@@ -21,6 +33,7 @@ type Handlers struct {
 	tenantPrefix string
 }
 
+// NewHandlers construeix els handlers HTTP de l'API.
 func NewHandlers(mgr *engine.IndexManager, pool *worker.Pool, authToken string, tenantPrefix string) *Handlers {
 	return &Handlers{
 		manager:      mgr,
@@ -31,6 +44,9 @@ func NewHandlers(mgr *engine.IndexManager, pool *worker.Pool, authToken string, 
 	}
 }
 
+// resolveIndex resol el nom d'índex d'una petició: el paràmetre de ruta `{index}`,
+// o l'índex per defecte si buit, prefixat amb el tenant (header X-Tenant o el
+// tenantPrefix configurat) per a multi-tenant.
 func (h *Handlers) resolveIndex(r *http.Request) string {
 	idx := r.PathValue("index")
 	if idx == "" {
@@ -46,6 +62,8 @@ func (h *Handlers) resolveIndex(r *http.Request) string {
 	return idx
 }
 
+// Health respon amb l'estat del servei: docs indexats, índexs carregats,
+// cua del worker pool i ús de memòria.
 func (h *Handlers) Health(w http.ResponseWriter, r *http.Request) {
 	var m runtime.MemStats
 	runtime.ReadMemStats(&m)
@@ -82,6 +100,8 @@ func (h *Handlers) Health(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// Indices llista tots els índexs coneguts amb el seu nombre de documents i
+// estat de càrrega.
 func (h *Handlers) Indices(w http.ResponseWriter, r *http.Request) {
 	indices := h.manager.ListIndices()
 	info := make(map[string]map[string]interface{})
@@ -100,6 +120,8 @@ func (h *Handlers) Indices(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// Index indexa o desindexa un document (action "INDEX"|"DELETE") a l'índex de
+// la petició. Requereix el Bearer token. Retorna 202 Accepted.
 func (h *Handlers) Index(w http.ResponseWriter, r *http.Request) {
 	start := time.Now()
 	idx := h.resolveIndex(r)
@@ -165,6 +187,8 @@ func (h *Handlers) Index(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(map[string]string{"status": "ok", "index": idx})
 }
 
+// DeleteDocument elimina un document per ID (endpoint dedicat, equivalent a
+// l'action "DELETE" del POST /index).
 func (h *Handlers) DeleteDocument(w http.ResponseWriter, r *http.Request) {
 	start := time.Now()
 	idx := h.resolveIndex(r)
@@ -200,6 +224,8 @@ func (h *Handlers) DeleteDocument(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(map[string]string{"status": "ok", "index": idx})
 }
 
+// Search executa una cerca a l'índex de la petició (GET ?q=) i retorna la
+// resposta paginada amb els hits ordenats per score.
 func (h *Handlers) Search(w http.ResponseWriter, r *http.Request) {
 	start := time.Now()
 	idx := h.resolveIndex(r)
@@ -262,6 +288,7 @@ func (h *Handlers) Search(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(result)
 }
 
+// IndexHandlerLegacy manté compatibilitat amb l'endpoint sense {index} (índex per defecte).
 func (h *Handlers) IndexHandlerLegacy(w http.ResponseWriter, r *http.Request) {
 	idx := h.manager.DefaultIndex()
 	eng := h.manager.GetOrCreateIndex(idx)

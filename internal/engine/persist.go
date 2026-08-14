@@ -8,6 +8,8 @@ import (
 	bolt "go.etcd.io/bbolt"
 )
 
+// SavePersistent persisteix la metadada de l'índex a BoltDB (bucket "documents").
+// Si no hi ha persistPath configurada, és un no-op.
 func (se *SearchEngine) SavePersistent() error {
 	if se.persistPath == "" {
 		return nil
@@ -48,6 +50,8 @@ func (se *SearchEngine) SavePersistent() error {
 	})
 }
 
+// LoadPersistent carrega la metadada persistida d'un fitxer BoltDB i la
+// reindexa al trie. Retorna el nombre de documents carregats.
 func (se *SearchEngine) LoadPersistent(path string) (int, error) {
 	db, err := bolt.Open(path, 0600, &bolt.Options{ReadOnly: true, Timeout: 1 * time.Second})
 	if err != nil {

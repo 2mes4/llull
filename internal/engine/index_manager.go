@@ -8,6 +8,9 @@ import (
 	"time"
 )
 
+// IndexManager gestiona MÚLTIPLES índexs amb nom, cadascun amb la seva
+// persistència BoltDB, i descarrega automàticament els que queden inactius
+// passat un TTL per estalviar memòria. Thread-safe.
 type IndexManager struct {
 	mu         sync.RWMutex
 	indices    map[string]*managedIndex
@@ -16,12 +19,16 @@ type IndexManager struct {
 	defaultIdx string
 }
 
+// managedIndex és l'estat intern d'un índex: el motor i el seu estat de càrrega.
 type managedIndex struct {
 	engine   *SearchEngine
 	lastUsed time.Time
 	loaded   bool
 }
 
+// NewIndexManager crea el gestor d'índexs. `basePath` és el directori dels
+// fitxers BoltDB, `ttl` el temps d'inactivitat abans de descarregar un índex i
+// `defaultIdx` el nom de l'índex per defecte (mai es descarrega).
 func NewIndexManager(basePath string, ttl time.Duration, defaultIdx string) *IndexManager {
 	m := &IndexManager{
 		indices:    make(map[string]*managedIndex),
@@ -36,6 +43,8 @@ func NewIndexManager(basePath string, ttl time.Duration, defaultIdx string) *Ind
 	return m
 }
 
+// GetOrCreateIndex retorna l'índex amb el nom donat, creant-lo (i carregant-lo
+// de BoltDB si hi ha persistència) si encara no existeix.
 func (im *IndexManager) GetOrCreateIndex(name string) *SearchEngine {
 	im.mu.Lock()
 	defer im.mu.Unlock()
@@ -86,6 +95,7 @@ func (im *IndexManager) tryLoadSeedForIndex(name string, eng *SearchEngine) (int
 	return 0, nil
 }
 
+// GetIndex retorna l'índex existent, o nil si no s'ha creat mai.
 func (im *IndexManager) GetIndex(name string) *SearchEngine {
 	im.mu.RLock()
 	mi, exists := im.indices[name]
@@ -99,6 +109,7 @@ func (im *IndexManager) GetIndex(name string) *SearchEngine {
 	return mi.engine
 }
 
+// ListIndices retorna els noms de tots els índexs coneguts.
 func (im *IndexManager) ListIndices() []string {
 	im.mu.RLock()
 	defer im.mu.RUnlock()
@@ -109,6 +120,7 @@ func (im *IndexManager) ListIndices() []string {
 	return names
 }
 
+// IndexInfo retorna el nombre de documents i l'estat de càrrega d'un índex.
 func (im *IndexManager) IndexInfo(name string) (docCount int64, loaded bool) {
 	im.mu.RLock()
 	defer im.mu.RUnlock()
@@ -118,6 +130,7 @@ func (im *IndexManager) IndexInfo(name string) (docCount int64, loaded bool) {
 	return 0, false
 }
 
+// DefaultIndex retorna el nom de l'índex per defecte.
 func (im *IndexManager) DefaultIndex() string {
 	return im.defaultIdx
 }
@@ -155,6 +168,7 @@ func (im *IndexManager) unloadStaleIndices() {
 	}
 }
 
+// SaveAll persisteix tots els índexs carregats que tinguin canvis pendents.
 func (im *IndexManager) SaveAll() {
 	im.mu.RLock()
 	defer im.mu.RUnlock()
@@ -169,6 +183,7 @@ func (im *IndexManager) SaveAll() {
 	}
 }
 
+// Stop persisteix tots els índexs (shutdown net).
 func (im *IndexManager) Stop() {
 	im.SaveAll()
 }
