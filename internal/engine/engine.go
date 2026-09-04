@@ -133,6 +133,15 @@ func (se *SearchEngine) removeDocFromTrie(meta DocMetadata, id string) {
 // fuzzy si s'activa), aplica el ranking ponderat i paginació, i retorna la
 // resposta paginada. Consulta thread-safe.
 func (se *SearchEngine) Search(req SearchRequest) PaginatedResponse {
+	if se == nil {
+		return PaginatedResponse{
+			Hits:        []SearchResult{},
+			TotalHits:   0,
+			Page:        req.Page,
+			HitsPerPage: req.HitsPerPage,
+			Query:       req.Query,
+		}
+	}
 	se.mu.RLock()
 	defer se.mu.RUnlock()
 
@@ -170,6 +179,9 @@ func (se *SearchEngine) Search(req SearchRequest) PaginatedResponse {
 
 // DocCount retorna el nombre de documents indexats.
 func (se *SearchEngine) DocCount() int64 {
+	if se == nil {
+		return 0
+	}
 	se.mu.RLock()
 	defer se.mu.RUnlock()
 	return se.docCount
@@ -177,11 +189,17 @@ func (se *SearchEngine) DocCount() int64 {
 
 // Uptime retorna el temps transcorregut des de la creació (o darrer reset) de l'índex.
 func (se *SearchEngine) Uptime() time.Duration {
+	if se == nil {
+		return 0
+	}
 	return time.Since(se.startedAt)
 }
 
 // DataSource retorna l'etiqueta de l'origen de dades de l'índex.
 func (se *SearchEngine) DataSource() string {
+	if se == nil {
+		return ""
+	}
 	return se.dataSource
 }
 
