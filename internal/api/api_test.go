@@ -121,6 +121,12 @@ func TestSearchEndpoint(t *testing.T) {
 	if len(result.Hits) != 1 {
 		t.Errorf("Expected 1 hit in page, got %d", len(result.Hits))
 	}
+	if len(result.Results) != 1 {
+		t.Errorf("Expected 1 SDK result in page, got %d", len(result.Results))
+	}
+	if result.Results[0].Title != "Amadis de Gaula" {
+		t.Errorf("Expected SDK result title, got %q", result.Results[0].Title)
+	}
 }
 
 func TestSearchEmptyQuery(t *testing.T) {

@@ -136,6 +136,7 @@ func (se *SearchEngine) Search(req SearchRequest) PaginatedResponse {
 	if se == nil {
 		return PaginatedResponse{
 			Hits:        []SearchResult{},
+			Results:     []SearchResult{},
 			TotalHits:   0,
 			Page:        req.Page,
 			HitsPerPage: req.HitsPerPage,
@@ -149,6 +150,7 @@ func (se *SearchEngine) Search(req SearchRequest) PaginatedResponse {
 	if len(tokens) == 0 {
 		return PaginatedResponse{
 			Hits:        []SearchResult{},
+			Results:     []SearchResult{},
 			TotalHits:   0,
 			Page:        req.Page,
 			HitsPerPage: req.HitsPerPage,

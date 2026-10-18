@@ -19,6 +19,7 @@ type DocMetadata struct {
 // SearchResult és un hit de cerca retornat a la resposta.
 type SearchResult struct {
 	ID     string                 `json:"id"`
+	Title  string                 `json:"title,omitempty"`
 	Score  float64                `json:"score"`
 	Weight float64                `json:"weight"`
 	Fields map[string]interface{} `json:"fields,omitempty"`
@@ -36,7 +37,10 @@ type SearchRequest struct {
 
 // PaginatedResponse és la resposta paginada d'una cerca.
 type PaginatedResponse struct {
-	Hits        []SearchResult `json:"hits"`
+	Hits []SearchResult `json:"hits"`
+	// Results is a backwards-compatible alias of Hits with a top-level Title,
+	// consumed by the @gaudi/core Llull SDK. Existing clients keep using Hits.
+	Results     []SearchResult `json:"results"`
 	TotalHits   int            `json:"total_hits"`
 	Page        int            `json:"page"`
 	NbPages     int            `json:"nb_pages"`
@@ -44,6 +48,18 @@ type PaginatedResponse struct {
 	Query       string         `json:"query"`
 	Index       string         `json:"index,omitempty"`
 	QueryTime   int64          `json:"query_time"`
+}
+
+func titleFromFields(fields map[string]interface{}) string {
+	if fields == nil {
+		return ""
+	}
+	for _, key := range []string{"title", "name", "subject", "label"} {
+		if v, ok := fields[key].(string); ok && v != "" {
+			return v
+		}
+	}
+	return ""
 }
 
 func searchByPrefix(root *TrieNode, prefix string) []string {
@@ -129,6 +145,7 @@ func rankResults(matchedIDs []string, req SearchRequest, metadata map[string]Doc
 	if totalHits == 0 {
 		return PaginatedResponse{
 			Hits:        []SearchResult{},
+			Results:     []SearchResult{},
 			TotalHits:   0,
 			Page:        req.Page,
 			HitsPerPage: req.HitsPerPage,
@@ -177,6 +194,7 @@ func rankResults(matchedIDs []string, req SearchRequest, metadata map[string]Doc
 
 		results = append(results, SearchResult{
 			ID:     id,
+			Title:  titleFromFields(meta.Fields),
 			Score:  finalScore,
 			Weight: meta.Weight,
 			Fields: meta.Fields,
@@ -202,6 +220,7 @@ func rankResults(matchedIDs []string, req SearchRequest, metadata map[string]Doc
 
 	return PaginatedResponse{
 		Hits:        paginated,
+		Results:     paginated,
 		TotalHits:   totalHits,
 		Page:        req.Page,
 		NbPages:     nbPages,

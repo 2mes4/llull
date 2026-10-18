@@ -161,7 +161,8 @@ GET /v1/{index}/search?q=ciencia&page=1&hits_per_page=10&fuzzy=true
 
 ```json
 {
-  "hits": [{"id":"doc-01","score":0.935,"weight":0.72,"fields":{"title":"...","content":"..."}}],
+  "hits": [{"id":"doc-01","title":"...","score":0.935,"weight":0.72,"fields":{"title":"...","content":"..."}}],
+  "results": [{"id":"doc-01","title":"...","score":0.935,"weight":0.72,"fields":{"title":"...","content":"..."}}],
   "total_hits": 35,
   "page": 1,
   "nb_pages": 4,
@@ -169,6 +170,10 @@ GET /v1/{index}/search?q=ciencia&page=1&hits_per_page=10&fuzzy=true
   "query_time": 5793
 }
 ```
+
+`results` is a backwards-compatible alias of `hits` that includes a top-level
+`title`. It exists so SDK clients (for example `@gaudi/core`) can consume the
+search response without breaking existing `hits` consumers.
 
 ### Index
 

@@ -2,6 +2,13 @@
 
 All notable changes to Llull Search Engine will be documented in this file.
 
+## [0.1.1] - 2026-10-18
+
+### Fixed
+- Search responses now include a `results` alias of `hits` with a top-level
+  `title`, so SDK clients (`@gaudi/core` `LlullClient.search`) receive the
+  expected payload while existing `hits` clients keep working.
+
 ## [Unreleased]
 
 ### Added
