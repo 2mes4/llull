@@ -1,0 +1,13 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: gaudi-platform
+
+resources:
+  - deployment.yaml
+  - service.yaml
+
+# Paràmetre opcional: activat en aquest cas.
+# Elimina aquesta línia per desplegar Llull amb emmagatzematge efímer.
+components:
+  - ../components/persistence

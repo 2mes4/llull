@@ -1,0 +1,25 @@
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+
+# Paràmetre opcional de persistència de Llull.
+# Inclou aquest component a un overlay per muntar un PVC a /data.
+# Sense aquest component, Llull desplega amb emmagatzematge efímer.
+
+resources:
+  - pvc.yaml
+
+patches:
+  - target:
+      kind: Deployment
+    patch: |-
+      - op: add
+        path: /spec/template/spec/volumes
+        value:
+          - name: llull-data
+            persistentVolumeClaim:
+              claimName: llull-data
+      - op: add
+        path: /spec/template/spec/containers/0/volumeMounts
+        value:
+          - name: llull-data
+            mountPath: /data

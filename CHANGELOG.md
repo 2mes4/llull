@@ -2,6 +2,15 @@
 
 All notable changes to Llull Search Engine will be documented in this file.
 
+## [0.1.2] - 2026-10-18
+
+### Added
+- Optional Kubernetes persistence component
+  (`deploy/k8s/components/persistence`): creates a `llull-data` PVC and mounts
+  it at `/data`, the default BoltDB path.
+- ONA platform overlay (`deploy/k8s/ona`) with the persistence component
+  enabled and the `platform-llull` deployment/service.
+
 ## [0.1.1] - 2026-10-18
 
 ### Fixed

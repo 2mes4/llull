@@ -197,6 +197,21 @@ GET /v1/indices →  {"indices":{"default":{"docs":1000,"loaded":true}},"default
 
 ---
 
+### Optional persistence (Kubernetes)
+
+The base Kubernetes manifest is ephemeral. Enable the optional persistence
+component to mount a PVC at `/data` (BoltDB):
+
+```yaml
+components:
+  - ../components/persistence
+```
+
+The component creates a 1Gi `llull-data` PVC (`local-path` by default) and
+mounts it at `/data`. See `deploy/k8s/ona` for a platform overlay with
+persistence enabled. After enabling it on an existing deployment, reindex the
+consumers so their indices are repopulated.
+
 ## Data Sources
 
 Llull works in parallel with your database platform. It doesn't replace it — it indexes a copy of the fields you want searchable. Each table/collection maps to a named Llull index.

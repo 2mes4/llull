@@ -1,0 +1,40 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: platform-llull
+  namespace: gaudi-platform
+  labels:
+    app: platform-llull
+    platform: llull
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: platform-llull
+  template:
+    metadata:
+      labels:
+        app: platform-llull
+        platform: llull
+    spec:
+      containers:
+        - name: llull
+          image: 155.133.27.1:5000/llull:v0.1.2
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          env:
+            - name: AUTH_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: gaudi-secrets
+                  key: LLULL_TOKEN
+                  optional: true
+          resources:
+            limits:
+              memory: 1Gi
+            requests:
+              cpu: 100m
+              memory: 256Mi
